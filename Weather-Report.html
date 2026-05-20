@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Weather</title>
+
+<style>
+* { margin:0; padding:0; box-sizing:border-box; font-family:sans-serif; }
+
+body {
+  height:100vh;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  background:linear-gradient(135deg,#4facfe,#00f2fe);
+}
+
+.container {
+  width:380px;
+  padding:20px;
+  border-radius:20px;
+  background:rgba(255,255,255,0.2);
+  backdrop-filter:blur(10px);
+  color:white;
+  text-align:center;
+}
+
+input {
+  padding:10px;
+  width:65%;
+  border:none;
+  border-radius:10px;
+}
+
+button {
+  padding:10px;
+  border:none;
+  border-radius:10px;
+  background:#0072ff;
+  color:white;
+  cursor:pointer;
+}
+
+.weather {
+  margin-top:15px;
+}
+
+.forecast {
+  display:flex;
+  justify-content:space-between;
+  margin-top:15px;
+}
+
+.card {
+  background:rgba(255,255,255,0.2);
+  padding:8px;
+  border-radius:10px;
+  width:18%;
+  font-size:12px;
+}
+
+.loading {
+  margin-top:10px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+  <h2>🌦 Weather Pro</h2>
+
+  <input id="city" placeholder="Enter city">
+  <button onclick="getWeather()">Search</button>
+  <br><br>
+  <button onclick="getLocation()">📍 Use Location</button>
+
+  <div class="loading" id="loading"></div>
+  <div class="weather" id="weather"></div>
+  <div class="forecast" id="forecast"></div>
+</div>
+
+<script>
+function showLoading(msg) {
+  document.getElementById("loading").innerText = msg;
+}
+
+async function getWeather() {
+  const city = document.getElementById("city").value;
+  if (!city) return alert("Enter city");
+
+  showLoading("Loading...");
+
+  const geo = await fetch(
+    `https://geocoding-api.open-meteo.com/v1/search?name=${city}`
+  );
+  const geoData = await geo.json();
+
+  if (!geoData.results) {
+    showLoading("");
+    alert("City not found");
+    return;
+  }
+
+  const { latitude, longitude, name } = geoData.results[0];
+  fetchWeather(latitude, longitude, name);
+}
+
+function getLocation() {
+  navigator.geolocation.getCurrentPosition(pos => {
+    fetchWeather(pos.coords.latitude, pos.coords.longitude, "Your Location");
+  });
+}
+
+async function fetchWeather(lat, lon, name) {
+  showLoading("Loading weather...");
+
+  const res = await fetch(
+    `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current_weather=true&daily=temperature_2m_max&timezone=auto`
+  );
+
+  const data = await res.json();
+
+  document.getElementById("weather").innerHTML = `
+    <h3>${name}</h3>
+    <h1>${data.current_weather.temperature}°C</h1>
+    <p>Wind: ${data.current_weather.windspeed} km/h</p>
+  `;
+
+  const forecast = data.daily.temperature_2m_max;
+
+  document.getElementById("forecast").innerHTML = forecast.slice(0,5).map((t,i) => `
+    <div class="card">
+      <p>Day ${i+1}</p>
+      <p>${t}°C</p>
+    </div>
+  `).join("");
+
+  showLoading("");
+}
+</script>
+
+</body>
+</html>
